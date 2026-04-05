@@ -43,6 +43,9 @@ Deliver a web experience where any user can paste an Ethereum transaction hash a
   - collapsible raw JSON view
 - Dark mode visual theme
 - Error handling for invalid hash and API failures
+  
+### Demo
+<img width="841" height="900" alt="Screenshot 2026-04-05 at 6 38 15 PM" src="https://github.com/user-attachments/assets/81e022c3-883e-4709-8e8b-2818e2fbc55b" />
 
 ### Late Release Features (Deferred)
 
