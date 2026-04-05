@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transaction Translator</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --ink: #e6edf3;
+      --muted: #9ca7b4;
+      --surface: #111827;
+      --surface-2: #0f172a;
+      --card: #1f2937;
+      --line: #334155;
+      --accent: #0ea5e9;
+      --accent-2: #38bdf8;
+      --ok: #34d399;
+      --bad: #f87171;
+      --shadow: 0 14px 40px rgba(2, 6, 23, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 16% 0%, rgba(14, 165, 233, 0.18) 0%, transparent 40%),
+        radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.14) 0%, transparent 34%),
+        var(--bg);
+      padding: 28px 16px 52px;
+    }
+
+    .shell {
+      max-width: 920px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      animation: rise 360ms ease-out;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h1 {
+      margin: 0;
+      letter-spacing: 0.2px;
+      font-size: clamp(1.45rem, 1.2rem + 1vw, 2rem);
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 10px 0 20px;
+      color: var(--muted);
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    input {
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0 14px;
+      background: #0b1220;
+      color: var(--ink);
+      outline: none;
+      font-size: 0.95rem;
+    }
+
+    input::placeholder {
+      color: #7b8794;
+    }
+
+    input:focus-visible,
+    button:focus-visible,
+    .mini-btn:focus-visible,
+    details:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid rgba(56, 189, 248, 0.45);
+      outline-offset: 2px;
+    }
+
+    button {
+      min-height: 46px;
+      border: 0;
+      border-radius: 12px;
+      padding: 0 18px;
+      background: linear-gradient(130deg, var(--accent), #0284c7);
+      color: #051019;
+      cursor: pointer;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    button[disabled] {
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+
+    .status {
+      min-height: 26px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .result {
+      display: none;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface-2);
+      padding: 16px;
+      gap: 14px;
+    }
+
+    .result.ready {
+      display: grid;
+    }
+
+    .summary-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .summary-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .summary-text {
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 0.82rem;
+    }
+
+    .chip.success {
+      border-color: rgba(14, 122, 84, 0.35);
+      color: var(--ok);
+    }
+
+    .chip.failed {
+      border-color: rgba(159, 43, 26, 0.35);
+      color: var(--bad);
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      margin-bottom: 4px;
+    }
+
+    .value {
+      font-size: 1rem;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .party-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .party {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .party-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .mini-btn,
+    .etherscan-link {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #111827;
+      color: var(--accent-2);
+      padding: 4px 10px;
+      font-size: 0.82rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .mini-btn {
+      font-family: inherit;
+    }
+
+    details {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--accent-2);
+    }
+
+    pre {
+      margin: 10px 0 0;
+      max-height: 300px;
+      overflow: auto;
+      font-size: 0.8rem;
+      background: #0b1220;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    @media (max-width: 700px) {
+      .shell {
+        padding: 16px;
+      }
+
+      .input-row {
+        grid-template-columns: 1fr;
+      }
+
+      .metric-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <h1>Human-Readable Transaction Translator</h1>
+    <p class="subtitle">Paste an Ethereum transaction hash to get a clean summary plus key execution metrics.</p>
+
+    <div class="input-row">
+      <input id="tx" placeholder="Paste tx hash" aria-label="Ethereum transaction hash" />
+      <button id="translateBtn" onclick="go()">Translate</button>
+    </div>
+
+    <p id="status" class="status" aria-live="polite"></p>
+
+    <section id="result" class="result" aria-live="polite">
+      <article class="summary-card">
+        <div class="summary-title">Summary</div>
+        <p id="summary" class="summary-text"></p>
+      </article>
+
+      <div id="chips" class="chips"></div>
+
+      <div class="metric-grid">
+        <article class="metric"><div class="label">Value</div><div id="valueEth" class="value">-</div></article>
+        <article class="metric"><div class="label">Estimated Fee</div><div id="feeEth" class="value">-</div></article>
+        <article class="metric"><div class="label">Gas Used</div><div id="gasUsed" class="value">-</div></article>
+        <article class="metric"><div class="label">Block</div><div id="block" class="value">-</div></article>
+        <article class="metric"><div class="label">Time (Local)</div><div id="time" class="value">-</div></article>
+        <article class="metric"><div class="label">Tx Type</div><div id="txType" class="value">-</div></article>
+      </div>
+
+      <div class="party-grid">
+        <article class="party">
+          <div class="label">From</div>
+          <div id="fromAddr" class="value">-</div>
+          <div class="party-actions">
+            <button class="mini-btn" data-copy-target="from" type="button">Copy</button>
+            <a id="fromEtherscan" class="etherscan-link" href="#" target="_blank" rel="noopener">View on Etherscan</a>
+          </div>
+        </article>
+
+        <article class="party">
+          <div class="label">To</div>
+          <div id="toAddr" class="value">-</div>
+          <div class="party-actions">
+            <button class="mini-btn" data-copy-target="to" type="button">Copy</button>
+            <a id="toEtherscan" class="etherscan-link" href="#" target="_blank" rel="noopener">View on Etherscan</a>
+          </div>
+        </article>
+      </div>
+
+      <details>
+        <summary>Show raw response JSON</summary>
+        <pre id="raw"></pre>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      tx: null,
+      receipt: null
+    };
+
+    function short(addr) {
+      if (!addr || addr.length < 12) {
+        return addr || "-";
+      }
+      return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+    }
+
+    function hexToBigInt(hex) {
+      if (!hex || hex === "0x") {
+        return 0n;
+      }
+      return BigInt(hex);
+    }
+
+    function formatInt(hex) {
+      if (!hex) {
+        return "-";
+      }
+      return new Intl.NumberFormat().format(Number(hexToBigInt(hex).toString()));
+    }
+
+    function formatEthFromWei(hexWei, decimals = 8) {
+      const value = hexToBigInt(hexWei || "0x0");
+      const base = 1000000000000000000n;
+      const whole = value / base;
+      const fraction = value % base;
+
+      if (fraction === 0n) {
+        return `${whole.toString()} ETH`;
+      }
+
+      const padded = fraction.toString().padStart(18, "0");
+      const trimmed = padded.slice(0, decimals).replace(/0+$/, "");
+      return `${trimmed ? `${whole.toString()}.${trimmed}` : whole.toString()} ETH`;
+    }
+
+    function txTypeLabel(typeHex) {
+      if (typeHex === "0x2") return "EIP-1559";
+      if (typeHex === "0x0") return "Legacy";
+      if (!typeHex) return "-";
+      return `Type ${typeHex}`;
+    }
+
+    function statusLabel(receipt) {
+      if (!receipt || !receipt.status) return "Pending";
+      if (receipt.status === "0x1") return "Success";
+      if (receipt.status === "0x0") return "Failed";
+      return "Unknown";
+    }
+
+    function blockTimeLabel(tsHex) {
+      if (!tsHex) {
+        return "-";
+      }
+      const seconds = Number(hexToBigInt(tsHex));
+      if (!Number.isFinite(seconds)) {
+        return "-";
+      }
+      return new Date(seconds * 1000).toLocaleString();
+    }
+
+    function feeLabel(tx, receipt) {
+      if (!receipt || !receipt.gasUsed) {
+        return "-";
+      }
+      const gasUsed = hexToBigInt(receipt.gasUsed);
+      const gasPrice = hexToBigInt(receipt.effectiveGasPrice || tx.gasPrice || tx.maxFeePerGas || "0x0");
+      return formatEthFromWei((gasUsed * gasPrice).toString());
+    }
+
+    function setStatus(message, isError = false) {
+      const statusEl = document.getElementById("status");
+      statusEl.textContent = message;
+      statusEl.style.color = isError ? "var(--bad)" : "var(--muted)";
+    }
+
+    function setChipClass(chip, text) {
+      const lower = String(text || "").toLowerCase();
+      if (lower.includes("success")) {
+        chip.classList.add("success");
+      } else if (lower.includes("failed")) {
+        chip.classList.add("failed");
+      }
+    }
+
+    function renderChips(tx, receipt) {
+      const chips = document.getElementById("chips");
+      chips.innerHTML = "";
+
+      const values = [
+        statusLabel(receipt),
+        txTypeLabel(tx.type),
+        tx.input && tx.input !== "0x" ? "Contract Call" : "Simple Transfer"
+      ];
+
+      values.forEach((item) => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = item;
+        setChipClass(chip, item);
+        chips.appendChild(chip);
+      });
+    }
+
+    function setLink(id, href, enabled) {
+      const el = document.getElementById(id);
+      if (!enabled) {
+        el.href = "#";
+        el.setAttribute("aria-disabled", "true");
+        el.style.pointerEvents = "none";
+        el.style.opacity = "0.5";
+        return;
+      }
+      el.href = href;
+      el.removeAttribute("aria-disabled");
+      el.style.pointerEvents = "auto";
+      el.style.opacity = "1";
+    }
+
+    function renderResult(data) {
+      const tx = data.tx || {};
+      const receipt = data.receipt || null;
+      state.tx = tx;
+      state.receipt = receipt;
+
+      document.getElementById("result").classList.add("ready");
+      document.getElementById("summary").textContent = data.summary || "No summary available.";
+      renderChips(tx, receipt);
+
+      document.getElementById("valueEth").textContent = formatEthFromWei(tx.value || "0x0", 6);
+      document.getElementById("feeEth").textContent = feeLabel(tx, receipt);
+      document.getElementById("gasUsed").textContent = receipt && receipt.gasUsed ? formatInt(receipt.gasUsed) : "-";
+      document.getElementById("block").textContent = tx.blockNumber ? formatInt(tx.blockNumber) : "-";
+      document.getElementById("time").textContent = blockTimeLabel(tx.blockTimestamp);
+      document.getElementById("txType").textContent = txTypeLabel(tx.type);
+
+      document.getElementById("fromAddr").textContent = `${short(tx.from)} (${tx.from || "-"})`;
+      document.getElementById("toAddr").textContent = tx.to ? `${short(tx.to)} (${tx.to})` : "Contract creation";
+
+      setLink("fromEtherscan", `https://etherscan.io/address/${tx.from || ""}`, Boolean(tx.from));
+      setLink("toEtherscan", tx.to ? `https://etherscan.io/address/${tx.to}` : "#", Boolean(tx.to));
+
+      document.getElementById("raw").textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function copyAddress(target) {
+      const tx = state.tx || {};
+      const value = target === "from" ? tx.from : tx.to;
+      if (!value) {
+        setStatus("No address to copy.", true);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(value);
+        setStatus(`${target === "from" ? "From" : "To"} address copied.`);
+      } catch (_err) {
+        setStatus("Clipboard access failed.", true);
+      }
+    }
+
+    document.querySelectorAll(".mini-btn").forEach((btn) => {
+      btn.addEventListener("click", () => copyAddress(btn.dataset.copyTarget));
+    });
+
+    async function go() {
+      const hash = document.getElementById("tx").value.trim();
+      const btn = document.getElementById("translateBtn");
+
+      if (!hash) {
+        setStatus("Please paste a transaction hash first.", true);
+        return;
+      }
+
+      try {
+        btn.disabled = true;
+        setStatus("Translating transaction...");
+        const res = await fetch(`/tx/${hash}`);
+        const data = await res.json();
+
+        if (!res.ok) {
+          setStatus(data.error || data.details || "Unable to translate transaction.", true);
+          document.getElementById("result").classList.remove("ready");
+          return;
+        }
+
+        renderResult(data);
+        setStatus("Translation complete.");
+      } catch (_err) {
+        setStatus("Request failed. Make sure your server is running.", true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
